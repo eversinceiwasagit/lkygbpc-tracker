@@ -1,7 +1,7 @@
 name: daily update
 on:
   schedule:
-    - cron: "30 0 * * *"   # 00:30 UTC = 06:00 IST
+    - cron: "0 1 * * *"    # 01:00 UTC = 09:00 SGT (Power Automate email goes out at 08:00 SGT)
   workflow_dispatch:        # "Run workflow" button for manual refresh
 permissions:
   contents: write
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install playwright openpyxl && playwright install --with-deps chromium
+      - run: pip install playwright && playwright install --with-deps chromium
       - run: python scrape.py
         env:
           AGORISE_LOGIN_URL: ${{ vars.AGORISE_LOGIN_URL }}
@@ -20,9 +20,9 @@ jobs:
           AGORISE_COUNT_SELECTOR: ${{ vars.AGORISE_COUNT_SELECTOR }}
           AGORISE_EMAIL: ${{ secrets.AGORISE_EMAIL }}
           AGORISE_PASSWORD: ${{ secrets.AGORISE_PASSWORD }}
-          EXCEL_SHARE_LINK: ${{ secrets.EXCEL_SHARE_LINK }}
-          EXCEL_SHEET: ${{ vars.EXCEL_SHEET }}
-          EXCEL_CELL: ${{ vars.EXCEL_CELL }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
       - if: always()   # commit whichever source did succeed
         run: |
           git config user.name "github-actions"

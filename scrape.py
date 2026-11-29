@@ -1,7 +1,8 @@
-"""Daily fetch: participants from Agorise, funds from OneDrive Excel -> data.json.
-A source that fails or returns nothing keeps its old value in data.json."""
-import io, json, os, re, sys, urllib.request
+"""Daily fetch: participants from Agorize, funds from a Power Automate email -> data.json.
+A source that fails, isn't set up, or returns nothing keeps its old value in data.json."""
+import email, imaplib, json, os, re, sys
 from datetime import datetime, timezone
+from email.header import decode_header, make_header
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
 env = os.environ.get
@@ -32,38 +33,59 @@ def agorise_participants():
         return parse_number(page.locator(env("AGORISE_COUNT_SELECTOR")).first.inner_text(timeout=30000))
 
 
-def excel_funds():
-    # SharePoint "Anyone with the link can view" share link + download=1 -> the .xlsx itself.
-    # ponytail: needs anonymous links allowed by the org; else Graph app registration.
-    import openpyxl
-    link = env("EXCEL_SHARE_LINK")
-    url = link + ("&" if "?" in link else "?") + "download=1"
-    with urllib.request.urlopen(url, timeout=60) as r:
-        body = r.read()
-    if not body.startswith(b"PK"):  # got a sign-in page instead of an xlsx
-        raise ValueError("share link didn't return an Excel file (org may block anonymous links)")
-    wb = openpyxl.load_workbook(io.BytesIO(body), data_only=True)
-    ws = wb[env("EXCEL_SHEET")] if env("EXCEL_SHEET") else wb.active
-    return parse_number(ws[env("EXCEL_CELL", "B2")].value)
+SUBJECT = "LKYGBPC funds:"
+
+
+def funds_from_subject(subject):
+    """'RE: LKYGBPC funds: 45,000' -> 45000 ; anything else -> None"""
+    _, sep, rest = subject.partition(SUBJECT)
+    return parse_number(rest) if sep else None
+
+
+def email_funds():
+    # Power Automate emails "LKYGBPC funds: <total>" daily from MAIL_FROM to this Gmail inbox.
+    # No new email -> latest one is re-read -> same number, nothing changes.
+    with imaplib.IMAP4_SSL("imap.gmail.com") as m:
+        m.login(env("MAIL_USER"), env("MAIL_APP_PASSWORD"))
+        m.select("INBOX", readonly=True)
+        _, ids = m.search(None, "FROM", f'"{env("MAIL_FROM")}"', "SUBJECT", f'"{SUBJECT}"')
+        for msg_id in reversed(ids[0].split()):  # newest first
+            _, parts = m.fetch(msg_id, "(BODY.PEEK[HEADER.FIELDS (SUBJECT)])")
+            subject = str(make_header(decode_header(email.message_from_bytes(parts[0][1])["Subject"] or "")))
+            value = funds_from_subject(subject)
+            if value is not None:
+                return value
+    return None
+
+
+SOURCES = (  # key, fetch, env var that must be set for the source to run
+    ("participants", agorise_participants, "AGORISE_LOGIN_URL"),
+    ("funds", email_funds, "MAIL_USER"),
+)
 
 
 def main():
     with open(DATA, encoding="utf-8") as f:
         data = json.load(f)
     failed = False
-    for key, fetch in (("participants", agorise_participants), ("funds", excel_funds)):
+    for key, fetch, required in SOURCES:
+        if not env(required):
+            print(f"{key}: not set up yet, keeping {data.get(key)}")
+            continue
         try:
             value = fetch()
             if value is None:
                 raise ValueError("no number found")
-            data[key] = value
-            data[key + "_updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            if value != data.get(key):  # "updated" = when the number last changed
+                data[key] = value
+                data[key + "_updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             print(f"{key}: {value}")
         except Exception as e:  # keep the old value, but make the run show red
             failed = True
             print(f"{key}: FAILED, keeping {data.get(key)} ({e})", file=sys.stderr)
-    with open(DATA, "w", encoding="utf-8") as f:
+    with open(DATA, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=2)
+        f.write("\n")
     sys.exit(1 if failed else 0)
 
 
@@ -73,6 +95,10 @@ if __name__ == "__main__":
         assert parse_number("312 participants") == 312
         assert parse_number(45000.0) == 45000
         assert parse_number("") is None and parse_number(None) is None
+        assert funds_from_subject("LKYGBPC funds: 45,000") == 45000
+        assert funds_from_subject("RE: LKYGBPC funds: 1234.5") == 1234.5
+        assert funds_from_subject("LKYGBPC funds:") is None
+        assert funds_from_subject("Lunch at 12") is None
         print("ok")
     else:
         main()
