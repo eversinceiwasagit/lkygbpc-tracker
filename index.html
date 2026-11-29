@@ -35,10 +35,8 @@
   <footer id="updated"></footer>
 </main>
 <script>
-  // TODO: set these
-  const END_DATE = "2026-12-31T23:59:59+05:30";
-  const CURRENCY = "INR";
-  const LOCALE = "en-IN";
+  const END_DATE = "2027-03-31T23:59:59+08:00"; // Singapore time
+  const LOCALE = "en-SG";
 
   const $ = id => document.getElementById(id);
   const fmt = n => n.toLocaleString(LOCALE);
@@ -51,7 +49,7 @@
     try {
       const d = await (await fetch("data.json?t=" + Date.now())).json();
       $("participants").textContent = fmt(d.participants);
-      $("funds").textContent = d.funds.toLocaleString(LOCALE, { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 });
+      $("funds").textContent = "S$" + d.funds.toLocaleString(LOCALE, { maximumFractionDigits: 0 });
       const last = [d.participants_updated, d.funds_updated].filter(Boolean).sort().pop();
       $("updated").textContent = last ? "Last updated " + new Date(last).toLocaleString(LOCALE) : "";
     } catch (e) { /* keep whatever is on screen */ }
