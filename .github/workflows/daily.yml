@@ -22,7 +22,7 @@ jobs:
           AGORISE_PASSWORD: ${{ secrets.AGORISE_PASSWORD }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
-          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          MAIL_FROM: ${{ vars.MAIL_FROM || secrets.MAIL_FROM }}
       - if: always()   # commit whichever source did succeed
         run: |
           git config user.name "github-actions"

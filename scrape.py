@@ -45,17 +45,22 @@ def funds_from_subject(subject):
 def email_funds():
     # Power Automate emails "LKYGBPC funds: <total>" daily from MAIL_FROM to this Gmail inbox.
     # No new email -> latest one is re-read -> same number, nothing changes.
+    sender = env("MAIL_FROM")
+    if not sender:
+        raise ValueError("MAIL_FROM is not set (GitHub > Settings > Secrets and variables > Actions > Variables)")
     with imaplib.IMAP4_SSL("imap.gmail.com") as m:
         m.login(env("MAIL_USER"), env("MAIL_APP_PASSWORD"))
         m.select("INBOX", readonly=True)
-        _, ids = m.search(None, "FROM", f'"{env("MAIL_FROM")}"', "SUBJECT", f'"{SUBJECT}"')
-        for msg_id in reversed(ids[0].split()):  # newest first
-            _, parts = m.fetch(msg_id, "(BODY.PEEK[HEADER.FIELDS (SUBJECT)])")
+        typ, ids = m.search(None, "FROM", f'"{sender}"')
+        if typ != "OK":
+            raise ValueError(f"Gmail search failed: {ids}")
+        for msg_id in reversed(ids[0].split()[-20:]):  # newest first, last 20 emails from sender
+            _, parts = m.fetch(msg_id, "(BODY.PEEK[HEADER])")
             subject = str(make_header(decode_header(email.message_from_bytes(parts[0][1])["Subject"] or "")))
             value = funds_from_subject(subject)
             if value is not None:
                 return value
-    return None
+    raise ValueError(f"no email from {sender} with subject '{SUBJECT} <number>' in the inbox (check Spam)")
 
 
 SOURCES = (  # key, fetch, env var that must be set for the source to run
