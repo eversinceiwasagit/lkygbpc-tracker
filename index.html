@@ -138,7 +138,7 @@
     try {
       const d = await (await fetch("data.json?t=" + Date.now())).json();
       $("participants").textContent = d.participants.toLocaleString(LOCALE);
-      $("funds").textContent = "S$" + d.funds.toLocaleString(LOCALE, { maximumFractionDigits: 0 });
+      $("funds").textContent = "S$" + d.funds.toLocaleString(LOCALE, { notation: "compact", maximumFractionDigits: 2 });
     } catch (e) { /* keep whatever is on screen */ }
     showDays();
   }
