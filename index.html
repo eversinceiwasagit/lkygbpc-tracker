@@ -28,7 +28,7 @@
     display: flex; align-items: center;
     clip-path: polygon(0 0, 100% 0, calc(100% - var(--s) * 4) 100%, 0 100%);
   }
-  .logo img { height: calc(var(--s) * 4.2); display: block; }
+  .logo img { height: calc(var(--s) * 6.2); display: block; }
   .tags { display: flex; flex-direction: column; align-items: flex-end; font-weight: 700; }
   .tags span { display: block; padding: 0 calc(var(--s) * 3) 0 calc(var(--s) * 6); white-space: nowrap; }
   .tag-1 {
@@ -83,7 +83,7 @@
   @media (max-width: 700px) {
     :root { --s: 3.2px; }
     .tags { display: none; }
-    .logo { padding-right: 40px; }
+    .logo { padding-right: 40px; height: 56px; } .logo img { height: 44px; }
     .wordmark { transform: scale(1.3); margin: 12px 0; }
     .stats { grid-template-columns: 1fr; gap: 12px; }
     .stat { padding: 20px 24px; }
@@ -97,8 +97,7 @@
 </head>
 <body>
 <header>
-  <!-- drop the SMU logo file next to this page as smu-logo.png -->
-  <div class="logo"><img src="smu-logo.png" alt="Singapore Management University" onerror="this.parentNode.style.visibility='hidden'"></div>
+  <div class="logo"><img src="smu-logo.svg" alt="Singapore Management University" onerror="this.parentNode.style.visibility='hidden'"></div>
   <div class="tags">
     <span class="tag-1">Institute of Innovation &amp; Entrepreneurship</span>
     <span class="tag-2">13th Lee Kuan Yew Global Business Plan Competition</span>
@@ -115,8 +114,8 @@
 
   <div class="stats">
     <div class="stat"><div class="value" id="funds">–</div><div class="label">RAISED</div></div>
-    <div class="stat"><div class="value" id="participants">–</div><div class="label">PARTICIPANTS</div></div>
-    <div class="stat"><div class="value" id="days">–</div><div class="label">DAYS LEFT TO APPLY</div></div>
+    <div class="stat"><div class="value" id="participants">–</div><div class="label">APPLICATIONS RECEIVED TILL DATE</div></div>
+    <div class="stat"><div class="value" id="days">–</div><div class="label">DAYS BEFORE APPLICATION DEADLINE</div></div>
   </div>
 </main>
 
